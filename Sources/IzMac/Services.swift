@@ -1,26 +1,13 @@
 import CoreLocation
 import Foundation
 import IOKit
-import Security
 
 // MARK: - Claude OAuth token (never logged, never persisted)
 
+/// Reads only ~/.claude/.credentials.json. The keychain is never touched, so no prompt is ever shown.
 func readClaudeToken() -> String? {
-    // File first: no keychain prompt when Claude Code stores its sign-in as a plain file.
     let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/.credentials.json")
-    if let token = (try? Data(contentsOf: file)).flatMap(parseClaudeToken) { return token }
-    let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "Claude Code-credentials",
-        kSecReturnData as String: true,
-        kSecMatchLimit as String: kSecMatchLimitOne,
-    ]
-    var out: CFTypeRef?
-    if SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess,
-       let data = out as? Data, let token = parseClaudeToken(data) {
-        return token
-    }
-    return nil
+    return (try? Data(contentsOf: file)).flatMap(parseClaudeToken)
 }
 
 // MARK: - Codex app-server (blocking; call off the main thread)
